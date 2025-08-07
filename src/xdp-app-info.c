@@ -50,6 +50,8 @@
 #include "xdp-enum-types.h"
 #include "xdp-utils.h"
 
+#include "xdp-app-info-portable-private.h"
+
 #define DBUS_NAME_DBUS "org.freedesktop.DBus"
 #define DBUS_INTERFACE_DBUS DBUS_NAME_DBUS
 #define DBUS_PATH_DBUS "/org/freedesktop/DBus"
@@ -975,6 +977,21 @@ xdp_connection_create_app_info_sync (GDBusConnection  *connection,
       app_info = xdp_app_info_flatpak_new (pid, &pidfd, &local_error);
       if (app_info)
         app_info_kind = "flatpak";
+    }
+
+  if (!app_info && !g_error_matches (local_error, XDP_APP_INFO_ERROR,
+                                     XDP_APP_INFO_ERROR_WRONG_APP_KIND))
+    {
+      g_propagate_error (error, g_steal_pointer (&local_error));
+      return NULL;
+    }
+  g_clear_error (&local_error);
+
+  if (app_info == NULL)
+    {
+      app_info = xdp_app_info_portable_new (pid, &pidfd, &local_error);
+      if (app_info)
+        app_info_kind = "portable";
     }
 
   if (!app_info && !g_error_matches (local_error, XDP_APP_INFO_ERROR,
